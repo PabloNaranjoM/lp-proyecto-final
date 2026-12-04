@@ -1,0 +1,15 @@
+# Documentación y prototipo local
+docs/
+prototipo/
+
+# Backend PHP / Composer / SQLite / PHPUnit
+backend/vendor/
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
+
+# Entorno y sistema
+.env
+.DS_Store
+Thumbs.db
