@@ -30,7 +30,7 @@ Cada integrante implementa sus 2 requerimientos en su propio `Controller` y `Mod
 | Integrante | Requerimientos | Archivos propios | Endpoints |
 | :--- | :--- | :--- | :--- |
 | **Base compartida** | Acceso por alias | `src/Models/PlayerModel.php`<br>`src/Controllers/PlayerController.php` | `GET /api/health`<br>`POST /api/jugadores/login` |
-| **Pablo Naranjo** | `RF01` (GET) y `RF02` (POST) | `src/Models/CombatModel.php`<br>`src/Controllers/CombatController.php` | `POST /api/combate/iniciar`<br>`GET /api/combate/retos`<br>`POST /api/combate/turno` |
+| **Pablo Naranjo** | `RF01` (GET) y `RF02` (POST) | `src/Models/CombatModel.php`<br>`src/Models/CombatEngine.php`<br>`src/Controllers/CombatController.php` | `POST /api/combate/iniciar`<br>`GET /api/combate/retos`<br>`POST /api/combate/turno` |
 | **Hivor Araujo** | `RF03` (GET) y `RF04` (POST) | `src/Models/ZoneModel.php`<br>`src/Controllers/ZoneController.php` | `GET /api/zonas`<br>`GET /api/zonas/{zoneId}`<br>`POST /api/zonas/avance` |
 | **Josué Pacheco** | `RF05` (GET) y `RF06` (POST) | `src/Models/ProfileModel.php`<br>`src/Controllers/ProfileController.php` | `GET /api/progreso/perfil`<br>`POST /api/progreso/recompensas` |
 

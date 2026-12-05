@@ -9,9 +9,6 @@ use App\Models\CombatModel;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-/**
- * Controlador de Combate (RF01 y RF02 — Responsable: Pablo Naranjo).
- */
 final class CombatController
 {
     private CombatModel $combatModel;
@@ -21,39 +18,90 @@ final class CombatController
         $this->combatModel = $combatModel ?? new CombatModel();
     }
 
-    /**
-     * POST /api/combate/iniciar
-     * Body JSON: { "alias": "Polito", "zoneId": "fcnm" }
-     */
+    // POST /api/combate/iniciar
     public function startBattle(Request $request, Response $response): Response
     {
-        return JsonResponder::send($response, [
-            'ok' => false,
-            'error' => 'Pendiente de implementar: POST /api/combate/iniciar (RF01/RF02 - Pablo Naranjo).',
-        ], 501);
+        $body = JsonResponder::parseBody($request);
+        $alias = trim((string) ($body['alias'] ?? ''));
+        $zoneId = trim((string) ($body['zoneId'] ?? ''));
+
+        if ($alias === '' || $zoneId === '') {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'Los campos "alias" y "zoneId" son obligatorios.',
+            ], 400);
+        }
+
+        return $this->respondFromModel($response, $this->combatModel->startBattle($alias, $zoneId));
     }
 
-    /**
-     * RF01 (Lectura) — GET /api/combate/retos?zoneId=fcnm&tipo=mcq[&battleId=1]
-     * Retorna atributos del jefe, intención actual y reto (mcq o bughunt) sin exponer la respuesta correcta.
-     */
+    // RF01: GET /api/combate/retos?zoneId=fcnm  o  ?battleId=1&tipo=mcq|bughunt
     public function getBossAndChallenges(Request $request, Response $response): Response
     {
+        $params = $request->getQueryParams();
+        $battleIdRaw = $params['battleId'] ?? null;
+        $zoneId = trim((string) ($params['zoneId'] ?? ''));
+        $tipo = trim((string) ($params['tipo'] ?? ''));
+
+        if ($battleIdRaw !== null && $battleIdRaw !== '') {
+            if (!ctype_digit((string) $battleIdRaw) || (int) $battleIdRaw <= 0) {
+                return JsonResponder::send($response, [
+                    'ok' => false,
+                    'error' => 'El parámetro "battleId" debe ser un entero positivo.',
+                ], 400);
+            }
+            if ($tipo === '') {
+                return JsonResponder::send($response, [
+                    'ok' => false,
+                    'error' => 'Cuando envías "battleId", el parámetro "tipo" (mcq o bughunt) es obligatorio.',
+                ], 400);
+            }
+
+            $result = $this->combatModel->drawChallengeForBattle((int) $battleIdRaw, $tipo);
+            return $this->respondFromModel($response, $result);
+        }
+
+        if ($zoneId !== '') {
+            return $this->respondFromModel($response, $this->combatModel->getBossAndChallengesByZone($zoneId));
+        }
+
         return JsonResponder::send($response, [
             'ok' => false,
-            'error' => 'Pendiente de implementar: GET /api/combate/retos (RF01 - Pablo Naranjo).',
-        ], 501);
+            'error' => 'Debes enviar ?zoneId=fcnm o bien ?battleId=1&tipo=mcq|bughunt.',
+        ], 400);
     }
 
-    /**
-     * RF02 (Escritura) — POST /api/combate/turno
-     * Body JSON: { "battleId": 1, "action": "answer_challenge|shield|debugger_skill|debugger_mcq", "answer": 1 }
-     */
+    // RF02: POST /api/combate/turno
     public function executeTurn(Request $request, Response $response): Response
     {
-        return JsonResponder::send($response, [
-            'ok' => false,
-            'error' => 'Pendiente de implementar: POST /api/combate/turno (RF02 - Pablo Naranjo).',
-        ], 501);
+        $body = JsonResponder::parseBody($request);
+        $battleIdRaw = $body['battleId'] ?? null;
+        $action = trim((string) ($body['action'] ?? ''));
+
+        if (!is_int($battleIdRaw) && !(is_string($battleIdRaw) && ctype_digit($battleIdRaw))) {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'El campo "battleId" es obligatorio y debe ser un entero positivo.',
+            ], 400);
+        }
+
+        $battleId = (int) $battleIdRaw;
+        if ($battleId <= 0 || $action === '') {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'Los campos "battleId" y "action" son obligatorios.',
+            ], 400);
+        }
+
+        $result = $this->combatModel->executeTurn($battleId, $action, $body['answer'] ?? null);
+        return $this->respondFromModel($response, $result);
+    }
+
+    private function respondFromModel(Response $response, array $result): Response
+    {
+        $status = (int) ($result['status'] ?? ($result['ok'] ? 200 : 400));
+        unset($result['status']);
+
+        return JsonResponder::send($response, $result, $status);
     }
 }
