@@ -68,16 +68,80 @@ final class ZoneController
     }
 
     // RF04: POST /api/zonas/avance
-    // Se implementará en la siguiente etapa.
+    
+    // RF04: POST /api/zonas/avance
     public function registerProgress(
         Request $request,
         Response $response
     ): Response {
-        return JsonResponder::send($response, [
-            'ok' => false,
-            'error' => 'Pendiente de implementar RF04.'
-        ], 501);
+        $body = JsonResponder::parseBody($request);
+
+        $alias = $body['alias'] ?? '';
+        $action = $body['action'] ?? '';
+        $zoneId = $body['zoneId'] ?? '';
+
+        if (
+            !is_string($alias) ||
+            !is_string($action) ||
+            !is_string($zoneId) ||
+            trim($alias) === '' ||
+            trim($action) === '' ||
+            trim($zoneId) === ''
+        ) {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'Los campos alias, action y zoneId son obligatorios.'
+            ], 400);
+        }
+
+        $alias = trim($alias);
+        $action = trim($action);
+        $zoneId = trim($zoneId);
+
+        switch ($action) {
+            case 'travel':
+                $result = $this->zoneModel->travel(
+                    $alias,
+                    $zoneId
+                );
+                break;
+
+            case 'interact_npc':
+                $npcId = $body['npcId'] ?? '';
+
+                if (
+                    !is_string($npcId) ||
+                    trim($npcId) === ''
+                ) {
+                    return JsonResponder::send($response, [
+                        'ok' => false,
+                        'error' => 'El campo npcId es obligatorio.'
+                    ], 400);
+                }
+
+                $result = $this->zoneModel->interactNpc(
+                    $alias,
+                    $zoneId,
+                    trim($npcId)
+                );
+                break;
+
+            case 'complete_zone':
+                return JsonResponder::send($response, [
+                    'ok' => false,
+                    'error' => 'Desbloqueo pendiente de implementar.'
+                ], 501);
+
+            default:
+                return JsonResponder::send($response, [
+                    'ok' => false,
+                    'error' => 'Acción no válida.'
+                ], 400);
+        }
+
+        return $this->respondFromModel($response, $result);
     }
+
 
     private function respondFromModel(
         Response $response,

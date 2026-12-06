@@ -94,6 +94,127 @@ final class ZoneModel
         ];
     }
 
+    // RF04: viajar a una zona desbloqueada.
+    public function travel(string $alias, string $zoneId): array
+    {
+        $result = $this->getZoneDetail($alias, $zoneId);
+
+        if (!$result['ok']) {
+            return $result;
+        }
+
+        if (!$result['zona']['unlocked']) {
+            return [
+                'ok' => false,
+                'status' => 403,
+                'error' => 'La zona se encuentra bloqueada.'
+            ];
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE players
+             SET current_zone_id = :zone_id
+             WHERE alias = :alias'
+        );
+
+        $stmt->execute([
+            ':zone_id' => $zoneId,
+            ':alias' => $alias
+        ]);
+
+        return [
+            'ok' => true,
+            'message' => 'Viaje realizado correctamente.',
+            'currentZoneId' => $zoneId
+        ];
+    }
+
+    // RF04: registrar la interacción con un NPC.
+    public function interactNpc(
+        string $alias,
+        string $zoneId,
+        string $npcId
+    ): array {
+        $result = $this->getZoneDetail($alias, $zoneId);
+
+        if (!$result['ok']) {
+            return $result;
+        }
+
+        $zone = $result['zona'];
+        $player = $this->playerModel->findByAlias($alias);
+
+        if (!$zone['unlocked']) {
+            return [
+                'ok' => false,
+                'status' => 403,
+                'error' => 'La zona se encuentra bloqueada.'
+            ];
+        }
+
+        if ($player['current_zone_id'] !== $zoneId) {
+            return [
+                'ok' => false,
+                'status' => 403,
+                'error' => 'El jugador no se encuentra en esta zona.'
+            ];
+        }
+
+        $npcExists = false;
+
+        foreach ($zone['entities'] as $entity) {
+            if (
+                $entity['id'] === $npcId &&
+                $entity['type'] === 'npc'
+            ) {
+                $npcExists = true;
+                break;
+            }
+        }
+
+        if (!$npcExists) {
+            return [
+                'ok' => false,
+                'status' => 404,
+                'error' => 'NPC no encontrado en esta zona.'
+            ];
+        }
+
+        $npcsTalked = $zone['npcsTalked'];
+
+        if (in_array($npcId, $npcsTalked, true)) {
+            return [
+                'ok' => true,
+                'duplicated' => true,
+                'message' => 'La interacción ya fue registrada.',
+                'npcsTalked' => $npcsTalked
+            ];
+        }
+
+        $npcsTalked[] = $npcId;
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE player_zones
+             SET npcs_talked_json = :npcs
+             WHERE player_id = :player_id
+               AND zone_id = :zone_id'
+        );
+
+        $stmt->execute([
+            ':npcs' => json_encode($npcsTalked),
+            ':player_id' => $player['id'],
+            ':zone_id' => $zoneId
+        ]);
+
+        return [
+            'ok' => true,
+            'duplicated' => false,
+            'message' => 'Interacción registrada correctamente.',
+            'npcsTalked' => $npcsTalked
+        ];
+    }
+
+
     // Convierte los datos de SQLite al formato de la API.
     private function formatZone(array $row): array
     {
