@@ -215,6 +215,162 @@ final class ZoneModel
     }
 
 
+    // RF04: completar una facultad y desbloquear la siguiente.
+    public function completeZone(
+        string $alias,
+        string $zoneId
+    ): array {
+        $result = $this->getZoneDetail($alias, $zoneId);
+
+        if (!$result['ok']) {
+            return $result;
+        }
+
+        $zone = $result['zona'];
+        $player = $this->playerModel->findByAlias($alias);
+
+        if (!$zone['unlocked']) {
+            return [
+                'ok' => false,
+                'status' => 403,
+                'error' => 'La zona se encuentra bloqueada.'
+            ];
+        }
+
+        if (!$zone['hasBoss']) {
+            return [
+                'ok' => false,
+                'status' => 400,
+                'error' => 'Esta zona no tiene un jefe.'
+            ];
+        }
+
+        if ($zone['completed']) {
+            return [
+                'ok' => true,
+                'duplicated' => true,
+                'message' => 'La facultad ya fue completada.',
+                'completedZoneId' => $zoneId,
+                'newlyUnlocked' => null
+            ];
+        }
+
+        // Verificar que el jugador haya ganado el combate.
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM battles
+             WHERE player_id = :player_id
+               AND zone_id = :zone_id
+               AND status = 'victory'"
+        );
+
+        $stmt->execute([
+            ':player_id' => $player['id'],
+            ':zone_id' => $zoneId
+        ]);
+
+        if ((int) $stmt->fetchColumn() === 0) {
+            return [
+                'ok' => false,
+                'status' => 409,
+                'error' => 'Debes superar al jefe antes de completar la facultad.'
+            ];
+        }
+
+        // Obtener la siguiente facultad.
+        $stmt = $this->pdo->prepare(
+            'SELECT next_zone_id FROM zones
+             WHERE id = :zone_id'
+        );
+
+        $stmt->execute([
+            ':zone_id' => $zoneId
+        ]);
+
+        $nextZone = $stmt->fetchColumn();
+
+        $this->pdo->beginTransaction();
+
+        try {
+            // Marcar la facultad como completada.
+            $stmt = $this->pdo->prepare(
+                'UPDATE player_zones
+                 SET completed = 1
+                 WHERE player_id = :player_id
+                   AND zone_id = :zone_id
+                   AND unlocked = 1
+                   AND completed = 0'
+            );
+
+            $stmt->execute([
+                ':player_id' => $player['id'],
+                ':zone_id' => $zoneId
+            ]);
+
+            // Evitar contabilizar dos veces la misma facultad.
+            if ($stmt->rowCount() === 0) {
+                $this->pdo->rollBack();
+
+                return [
+                    'ok' => true,
+                    'duplicated' => true,
+                    'message' => 'La facultad ya fue completada.',
+                    'completedZoneId' => $zoneId,
+                    'newlyUnlocked' => null
+                ];
+            }
+
+            // Actualizar el contador de victorias.
+            $stmt = $this->pdo->prepare(
+                'UPDATE players
+                 SET battles_won = battles_won + 1
+                 WHERE id = :player_id'
+            );
+
+            $stmt->execute([
+                ':player_id' => $player['id']
+            ]);
+
+            $newlyUnlocked = null;
+
+            // Desbloquear la siguiente facultad si existe.
+            if (is_string($nextZone) && $nextZone !== '') {
+                $stmt = $this->pdo->prepare(
+                    'UPDATE player_zones
+                     SET unlocked = 1
+                     WHERE player_id = :player_id
+                       AND zone_id = :zone_id
+                       AND unlocked = 0'
+                );
+
+                $stmt->execute([
+                    ':player_id' => $player['id'],
+                    ':zone_id' => $nextZone
+                ]);
+
+                if ($stmt->rowCount() > 0) {
+                    $newlyUnlocked = $nextZone;
+                }
+            }
+
+            $this->pdo->commit();
+
+            return [
+                'ok' => true,
+                'duplicated' => false,
+                'message' => 'Facultad completada correctamente.',
+                'completedZoneId' => $zoneId,
+                'newlyUnlocked' => $newlyUnlocked
+            ];
+
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
     // Convierte los datos de SQLite al formato de la API.
     private function formatZone(array $row): array
     {

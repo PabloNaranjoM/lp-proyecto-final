@@ -127,10 +127,11 @@ final class ZoneController
                 break;
 
             case 'complete_zone':
-                return JsonResponder::send($response, [
-                    'ok' => false,
-                    'error' => 'Desbloqueo pendiente de implementar.'
-                ], 501);
+                $result = $this->zoneModel->completeZone(
+                    $alias,
+                    $zoneId
+                );
+                break;
 
             default:
                 return JsonResponder::send($response, [
