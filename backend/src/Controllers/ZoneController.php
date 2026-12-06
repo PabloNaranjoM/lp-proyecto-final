@@ -10,7 +10,8 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 /**
- * Controlador de Zonas y Exploración 2D (RF03 y RF04 — Responsable: Hivor Araujo).
+ * Controlador de zonas y exploración.
+ * RF03 y RF04 - Hivor Araujo.
  */
 final class ZoneController
 {
@@ -21,44 +22,77 @@ final class ZoneController
         $this->zoneModel = $zoneModel ?? new ZoneModel();
     }
 
-    /**
-     * RF03 (Lectura) — GET /api/zonas?alias=Polito
-     * Retorna catálogo de zonas, estado de desbloqueo/completado, matrices 12x8 y entidades.
-     */
-    public function listZones(Request $request, Response $response): Response
-    {
+    // RF03: GET /api/zonas?alias=Polito
+    public function listZones(
+        Request $request,
+        Response $response
+    ): Response {
+        $params = $request->getQueryParams();
+        $alias = $params['alias'] ?? '';
+
+        if (!is_string($alias) || trim($alias) === '') {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'El alias es obligatorio.'
+            ], 400);
+        }
+
+        $result = $this->zoneModel->listZones(trim($alias));
+
+        return $this->respondFromModel($response, $result);
+    }
+
+    // RF03: GET /api/zonas/{zoneId}?alias=Polito
+    public function getZoneDetail(
+        Request $request,
+        Response $response,
+        array $args
+    ): Response {
+        $params = $request->getQueryParams();
+        $alias = $params['alias'] ?? '';
+        $zoneId = $args['zoneId'] ?? '';
+
+        if (!is_string($alias) || trim($alias) === '') {
+            return JsonResponder::send($response, [
+                'ok' => false,
+                'error' => 'El alias es obligatorio.'
+            ], 400);
+        }
+
+        $result = $this->zoneModel->getZoneDetail(
+            trim($alias),
+            $zoneId
+        );
+
+        return $this->respondFromModel($response, $result);
+    }
+
+    // RF04: POST /api/zonas/avance
+    // Se implementará en la siguiente etapa.
+    public function registerProgress(
+        Request $request,
+        Response $response
+    ): Response {
         return JsonResponder::send($response, [
             'ok' => false,
-            'error' => 'Pendiente de implementar: GET /api/zonas (RF03 - Hivor Araujo).',
+            'error' => 'Pendiente de implementar RF04.'
         ], 501);
     }
 
-    /**
-     * RF03 (Lectura detalle) — GET /api/zonas/{zoneId}?alias=Polito
-     * Retorna el mapa 2D, matriz de colisiones y NPCs/jefes de una zona específica.
-     *
-     * @param array<string, string> $args
-     */
-    public function getZoneDetail(Request $request, Response $response, array $args): Response
-    {
-        return JsonResponder::send($response, [
-            'ok' => false,
-            'error' => 'Pendiente de implementar: GET /api/zonas/' . ($args['zoneId'] ?? '') . ' (RF03 - Hivor Araujo).',
-        ], 501);
-    }
+    private function respondFromModel(
+        Response $response,
+        array $result
+    ): Response {
+        $status = (int) (
+            $result['status'] ?? ($result['ok'] ? 200 : 400)
+        );
 
-    /**
-     * RF04 (Escritura) — POST /api/zonas/avance
-     * Body JSON:
-     *   - { "alias": "Polito", "action": "travel", "zoneId": "fcnm" }
-     *   - { "alias": "Polito", "action": "interact_npc", "zoneId": "fcnm", "npcId": "npc_fcnm_guide" }
-     *   - { "alias": "Polito", "action": "complete_zone", "zoneId": "fcnm" }
-     */
-    public function registerProgress(Request $request, Response $response): Response
-    {
-        return JsonResponder::send($response, [
-            'ok' => false,
-            'error' => 'Pendiente de implementar: POST /api/zonas/avance (RF04 - Hivor Araujo).',
-        ], 501);
+        unset($result['status']);
+
+        return JsonResponder::send(
+            $response,
+            $result,
+            $status
+        );
     }
 }
