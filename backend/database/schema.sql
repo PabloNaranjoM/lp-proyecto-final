@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS battles (
     shield_active INTEGER NOT NULL DEFAULT 0,
     infinite_loop INTEGER NOT NULL DEFAULT 0,
     debugger_ready INTEGER NOT NULL DEFAULT 0,
+    streak INTEGER NOT NULL DEFAULT 0,
     boss_hp INTEGER NOT NULL,
     boss_max_hp INTEGER NOT NULL,
     boss_intent_json TEXT NOT NULL,
