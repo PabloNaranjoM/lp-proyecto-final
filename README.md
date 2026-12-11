@@ -7,4 +7,5 @@ Videojuego web educativo tipo RPG 2D por turnos para reforzar **Fundamentos de P
 - **Frontend:** React + TypeScript + Vite
 
 ## Documentación técnica
-- **[backend/README.md](backend/README.md)** — Comandos rápidos para levantar y probar la API local.
+- **[backend/README.md](backend/README.md)** — Comandos rápidos para levantar y probar la API local (Avance 1).
+- **[frontend/README.md](frontend/README.md)** — Comandos rápidos y estructura modular de React + TypeScript + Vite (Avance 2).
