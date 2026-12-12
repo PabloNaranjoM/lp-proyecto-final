@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
@@ -163,7 +164,7 @@ describe('ProfileScreen (RF05 y RF06)', () => {
     expect(await screen.findByText('JosueTest')).toBeTruthy();
     expect(screen.getByText('Aprendiz de Código')).toBeTruthy();
     expect(screen.getByText('95')).toBeTruthy();
-    expect(screen.getByText('85%')).toBeTruthy();
+    expect(screen.getAllByText('85%')).toHaveLength(2);
     expect(screen.getByText('JosueTest (Tú)')).toBeTruthy();
     expect(screen.getByText('AnaPython_FIEC')).toBeTruthy();
   });
