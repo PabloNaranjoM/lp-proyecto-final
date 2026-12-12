@@ -1,0 +1,270 @@
+/* 
+   PANTALLA 5: PERFIL, HABILIDADES PASIVAS Y RANKING (RF05 / RF06)
+*/
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+.profile-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.profile-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar {
+  width: 58px;
+  height: 58px;
+  background: #08152e;
+  border: 2px solid var(--poly-gold);
+  border-radius: 6px;
+  padding: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.profile-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-alias {
+  font-size: 1.05rem;
+  color: var(--poly-gold);
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.stat-mini {
+  background: #09162e;
+  border: 1px solid #2b4c7e;
+  border-radius: 4px;
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.stat-mini .val {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: var(--poly-gold);
+}
+
+.stat-mini .lbl {
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.badges-section-label {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+
+.badges-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.medal-badge {
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #495057;
+  background: #0b162c;
+  color: #868e96;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.medal-badge.earned {
+  border-color: var(--hp-green);
+  background: #123b26;
+  color: #b2f2bb;
+}
+
+.btn-claim-mini {
+  padding: 2px 7px;
+  font-size: 0.68rem;
+}
+
+/* Catálogo de mejoras pasivas */
+.shop-card {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-header h3 {
+  font-size: 0.86rem;
+  color: var(--poly-gold);
+}
+
+.shop-coins {
+  font-size: 0.74rem;
+  color: #ffd43b;
+  font-weight: 700;
+}
+
+.shop-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.upgrade-item {
+  background: #09162e;
+  border: 2px solid #2c4a80;
+  border-radius: 5px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.upgrade-item.owned {
+  border-color: #3b5bdb;
+  background: #0d1f42;
+}
+
+.upgrade-item.equipped {
+  border-color: var(--hp-green);
+  background: #0c261d;
+}
+
+.upgrade-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.upgrade-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff3bf;
+}
+
+.upgrade-desc {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  line-height: 1.3;
+  margin-top: 3px;
+}
+
+/* Tabla de clasificación (Ranking) */
+.ranking-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.ranking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ranking-header h3 {
+  font-size: 0.9rem;
+  color: var(--poly-gold);
+}
+
+.ranking-subtitle {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+
+.ranking-table-wrap {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.ranking-table th {
+  text-align: left;
+  padding: 7px 6px;
+  border-bottom: 2px solid #4c6ef5;
+  color: var(--poly-gold);
+  font-size: 0.72rem;
+}
+
+.ranking-table td {
+  padding: 9px 6px;
+  border-bottom: 1px solid #1e3766;
+}
+
+.ranking-table tr.me-row {
+  background: rgba(34, 184, 207, 0.2);
+  font-weight: 900;
+  color: #fff3bf;
+}
+
+@media (max-width: 920px) {
+  .profile-layout,
+  .shop-list {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
