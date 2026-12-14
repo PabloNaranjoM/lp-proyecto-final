@@ -80,6 +80,40 @@ function ExplorationRoom({
   const [direction, setDirection] = useState<Direction>('up');
   const [dialogue, setDialogue] = useState<ZoneEntity | null>(null);
   const [dialogueIndex, setDialogueIndex] = useState(0);
+  const [visibleText, setVisibleText] = useState('');
+  const currentText =
+    dialogue?.dialogues[dialogueIndex] ?? '';
+
+  useEffect(() => {
+    setVisibleText('');
+
+    if (!currentText) return;
+
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setVisibleText(currentText);
+      return;
+    }
+
+    let index = 0;
+
+    const timer = window.setInterval(() => {
+      index++;
+
+      setVisibleText((previous) =>
+        previous.length >= index
+          ? previous
+          : currentText.slice(0, index)
+      );
+
+      if (index >= currentText.length) {
+        window.clearInterval(timer);
+      }
+    }, 25);
+
+    return () => window.clearInterval(timer);
+  }, [currentText]);
   const [interacting, setInteracting] = useState(false);
 
   const positionRef = useRef(position);
@@ -182,7 +216,11 @@ function ExplorationRoom({
 
   function nextDialogue() {
     if (!dialogue || leavingRef.current) return;
-
+    // Permite mostrar el texto completo sin esperar la animación.
+    if (visibleText !== currentText) {
+      setVisibleText(currentText);
+      return;
+    }
     if (dialogueIndex < dialogue.dialogues.length - 1) {
       setDialogueIndex(dialogueIndex + 1);
       soundEngine.play('click');
@@ -200,19 +238,28 @@ function ExplorationRoom({
 
   // Interacción mediante la dirección que mira el jugador.
   function interactAhead() {
-    const offset = directions[direction];
+  const offset = directions[direction];
+  const current = positionRef.current;
 
-    const entity = entityMap.get(
-      `${positionRef.current.x + offset.x},` +
-      `${positionRef.current.y + offset.y}`
-    );
+  const entityAhead = entityMap.get(
+    `${current.x + offset.x},${current.y + offset.y}`
+  );
 
-    if (entity) {
-      void interactWith(entity);
-    } else {
-      onToast('Mira hacia un personaje para interactuar.');
-    }
+  const adjacentEntity = zone.entities.find((entity) => {
+    return (
+      Math.abs(entity.x - current.x) +
+      Math.abs(entity.y - current.y)
+    ) === 1;
+  });
+
+  const entity = entityAhead ?? adjacentEntity;
+
+  if (entity) {
+    void interactWith(entity);
+  } else {
+    onToast('Acércate a un personaje para interactuar.');
   }
+}
 
   // Controles por teclado.
   useEffect(() => {
@@ -261,7 +308,23 @@ function ExplorationRoom({
       window.removeEventListener('keydown', handleKeyDown);
     };
   });
+const nearbyEntity = zone.entities.find((entity) => {
+  const distance =
+    Math.abs(entity.x - position.x) +
+    Math.abs(entity.y - position.y);
 
+  return distance === 1;
+});
+
+const interactionLabel = interacting
+  ? 'Cargando...'
+  : nearbyEntity
+    ? nearbyEntity.type === 'boss'
+      ? zone.completed
+        ? 'Facultad completada'
+        : `Desafiar a ${nearbyEntity.name}`
+      : `Hablar con ${nearbyEntity.name}`
+    : 'Interactuar';
   const columns = zone.matrix[0]?.length ?? 12;
 
   const guide = zone.entities.find(
@@ -331,7 +394,11 @@ function ExplorationRoom({
                     {entity && (
                       <button
                         type="button"
-                        className="room-entity"
+                        className={`room-entity ${
+                          nearbyEntity?.id === entity.id
+                          ? 'entity-nearby'
+                          : ''
+                        }`}
                         aria-label={`Interactuar con ${entity.name}`}
                         title={entity.name}
                         disabled={interacting || !!dialogue}
@@ -346,6 +413,11 @@ function ExplorationRoom({
                         </span>
 
                         <SpriteIcon sprite={entity.sprite} />
+                        {nearbyEntity?.id === entity.id && !dialogue && (
+                        <span className="interaction-hint">
+                            ESPACIO
+                          </span>
+                        )}
                       </button>
                     )}
 
@@ -437,7 +509,8 @@ function ExplorationRoom({
               >→</button>
             </div>
 
-            <p>WASD o flechas del teclado</p>
+            <p>WASD o flechas para caminar</p>
+            <p>Espacio o Enter para interactuar</p>
 
             <button
               type="button"
@@ -451,7 +524,7 @@ function ExplorationRoom({
                 }
               }}
             >
-              {interacting ? 'Cargando...' : 'Interactuar'}
+              {interactionLabel}
             </button>
           </div>
 
@@ -490,7 +563,13 @@ function ExplorationRoom({
               <h3>{dialogue.name}</h3>
               <small>{dialogue.role}</small>
 
-              <p>{dialogue.dialogues[dialogueIndex]}</p>
+              <p className="dialogue-text">
+                {visibleText}
+
+                {visibleText !== currentText && (
+                  <span className="dialogue-cursor">▌</span>
+                )}
+              </p>
 
               <div className="dialogue-actions">
                 <span>
