@@ -1,0 +1,290 @@
+
+/* Mapa general del campus - RF03 y RF04 */
+
+.campus-screen {
+  gap: 12px;
+  overflow-y: auto;
+  background: radial-gradient(
+    ellipse at top,
+    #163665,
+    var(--bg-void)
+  );
+}
+
+.campus-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.campus-header h2 {
+  color: var(--poly-gold);
+  font-size: 1.3rem;
+  text-shadow: 2px 2px #040814;
+}
+
+.campus-header p {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  margin-top: 5px;
+}
+
+.campus-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 12px;
+  font-size: 0.75rem;
+}
+
+.campus-progress strong {
+  color: var(--poly-gold);
+}
+
+.campus-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--hp-green);
+}
+
+.campus-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  gap: 12px;
+  flex: 1;
+  align-items: start;
+}
+
+.campus-map-panel {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campus-map-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+}
+
+.campus-map-heading span:first-child {
+  color: var(--poly-gold);
+  font-weight: bold;
+}
+
+.campus-map-canvas {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border: 2px solid #68a98a;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #183d30;
+}
+
+.campus-landscape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.campus-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 8px 10px;
+  background: #09152b;
+  color: var(--text-main);
+  border: 2px solid var(--poly-cyan);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.6rem, 1.2vw, 0.85rem);
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #040814;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.campus-node:hover {
+  background: #214779;
+}
+
+.campus-node.selected {
+  box-shadow: 0 0 0 3px rgba(245, 183, 0, 0.3);
+  color: #fff3bf;
+}
+
+.campus-node.locked {
+  background: #27343e;
+  color: #c0c9d2;
+}
+
+.campus-node.completed {
+  color: #b2f2bb;
+}
+
+.campus-node small {
+  display: block;
+  margin-top: 4px;
+  color: var(--poly-cyan);
+  font-size: 0.6rem;
+}
+
+.campus-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.campus-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.campus-sidebar h3 {
+  color: var(--poly-gold);
+  font-size: 0.95rem;
+}
+
+.campus-zone-list {
+  display: grid;
+  gap: 6px;
+}
+
+.campus-zone-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 9px;
+  border: 1px solid #365d90;
+  border-radius: 4px;
+  background: #0a1630;
+  color: var(--text-main);
+  font-family: var(--font-pixel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.campus-zone-option.selected {
+  border-color: var(--poly-gold);
+  background: #1b345b;
+}
+
+.campus-zone-option small {
+  width: 100%;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+}
+
+.campus-detail p {
+  overflow-wrap: anywhere;
+}
+
+.campus-objective {
+  margin-top: 8px;
+}
+
+.campus-detail .campus-lock-message {
+  margin-top: 8px;
+  color: #ffd479;
+}
+
+.campus-screen button:focus-visible {
+  outline: 2px solid var(--poly-gold);
+  outline-offset: 3px;
+}
+
+.campus-water {
+  animation: waterShimmer 2s ease-in-out infinite;
+}
+
+@media (max-width: 760px) {
+  .campus-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .campus-header h2 {
+    font-size: 1rem;
+  }
+
+  .campus-node {
+    padding: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-water {
+    animation: none;
+  }
+
+  .campus-node {
+    transition: none;
+  }
+}
+
+/* Detalles adicionales del mapa */
+
+.campus-map-canvas {
+  box-shadow:
+    inset 0 0 20px rgba(0, 0, 0, 0.35),
+    0 4px 0 #071226;
+}
+
+.campus-node {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #172b4b, #09152b);
+  letter-spacing: 0.5px;
+  padding: 6px 9px;
+}
+
+.campus-node.selected {
+  background: #24344b;
+  box-shadow:
+    0 0 0 2px #f5b700,
+    0 0 12px rgba(245, 183, 0, 0.3);
+}
+
+.campus-node.locked {
+  background: linear-gradient(180deg, #374151, #1f2937);
+  color: #cbd5e1;
+}
+
+.campus-node:not(:disabled):hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.campus-zone-option {
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.campus-zone-option:hover:not(:disabled) {
+  background: #192e4c;
+  border-color: #22b8cf;
+}
+
+.campus-screen {
+  scrollbar-width: thin;
+  scrollbar-color: #365d90 #09152b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-node:not(:disabled):hover {
+    transform: translate(-50%, -50%);
+  }
+
+  .campus-zone-option {
+    transition: none;
+  }
+}
