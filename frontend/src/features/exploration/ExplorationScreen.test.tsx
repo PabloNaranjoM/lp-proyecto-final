@@ -44,11 +44,8 @@ function renderRoom(zone = createZone()) {
   const props = {
     alias: 'HivorTest',
     zone,
-    zones: [zone],
     onOpenMap: vi.fn(),
-    onOpenProfile: vi.fn(),
     onStartCombat: vi.fn(),
-    onTravelZone: vi.fn().mockResolvedValue(undefined),
     onZonesUpdated: vi.fn().mockResolvedValue(undefined),
     onToast: vi.fn(),
   };
@@ -81,6 +78,8 @@ describe('ExplorationScreen - RF03 y RF04', () => {
         duplicated: false,
         message: 'Interacción registrada.',
         npcsTalked: ['npc_fcnm_guide'],
+        coinsGained: 20,
+        xpGained: 10,
       });
   });
 
@@ -260,7 +259,7 @@ describe('ExplorationScreen - RF03 y RF04', () => {
       .toHaveBeenCalledWith('fcnm');
   });
 
-  it('impide repetir el combate de una facultad completada', () => {
+  it('permite repetir el combate en modo práctica cuando la facultad está completada', async () => {
     const zone = createZone({
       spawn: { x: 5, y: 3 },
       completed: true,
@@ -270,15 +269,21 @@ describe('ExplorationScreen - RF03 y RF04', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Interactuar con Dr. Var-Null',
+        name: 'Practicar contra Dr. Var-Null',
+      })
+    );
+
+    expect(
+      await screen.findByText(/Modo práctica/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Practicar combate',
       })
     );
 
     expect(props.onStartCombat)
-      .not.toHaveBeenCalled();
-
-    expect(props.onToast).toHaveBeenCalledWith(
-      'Ya completaste esta facultad.'
-    );
+      .toHaveBeenCalledWith('fcnm');
   });
 });

@@ -75,6 +75,7 @@ export function TopHud({
         <button
           type="button"
           className="btn btn-ghost btn-sm"
+          disabled={inCombat}
           onClick={onBackToMenu}
           title="Volver al Menú"
           aria-label="Volver al Menú"

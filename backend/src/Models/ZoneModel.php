@@ -13,6 +13,9 @@ use PDO;
  */
 final class ZoneModel
 {
+    public const NPC_REWARD_COINS = 20;
+    public const NPC_REWARD_XP = 10;
+
     private PDO $pdo;
     private PlayerModel $playerModel;
 
@@ -114,7 +117,7 @@ final class ZoneModel
         $stmt = $this->pdo->prepare(
             'UPDATE players
              SET current_zone_id = :zone_id
-             WHERE alias = :alias'
+             WHERE LOWER(alias) = LOWER(:alias)'
         );
 
         $stmt->execute([
@@ -187,30 +190,59 @@ final class ZoneModel
                 'ok' => true,
                 'duplicated' => true,
                 'message' => 'La interacción ya fue registrada.',
-                'npcsTalked' => $npcsTalked
+                'npcsTalked' => $npcsTalked,
+                'coinsGained' => 0,
+                'xpGained' => 0
             ];
         }
 
         $npcsTalked[] = $npcId;
 
-        $stmt = $this->pdo->prepare(
-            'UPDATE player_zones
-             SET npcs_talked_json = :npcs
-             WHERE player_id = :player_id
-               AND zone_id = :zone_id'
-        );
+        $this->pdo->beginTransaction();
 
-        $stmt->execute([
-            ':npcs' => json_encode($npcsTalked),
-            ':player_id' => $player['id'],
-            ':zone_id' => $zoneId
-        ]);
+        try {
+            $stmt = $this->pdo->prepare(
+                'UPDATE player_zones
+                 SET npcs_talked_json = :npcs
+                 WHERE player_id = :player_id
+                   AND zone_id = :zone_id'
+            );
+
+            $stmt->execute([
+                ':npcs' => json_encode($npcsTalked),
+                ':player_id' => $player['id'],
+                ':zone_id' => $zoneId
+            ]);
+
+            $rewardStmt = $this->pdo->prepare(
+                'UPDATE players
+                 SET coins = coins + :coins,
+                     xp = xp + :xp
+                 WHERE id = :player_id'
+            );
+
+            $rewardStmt->execute([
+                ':coins' => self::NPC_REWARD_COINS,
+                ':xp' => self::NPC_REWARD_XP,
+                ':player_id' => $player['id']
+            ]);
+
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $e;
+        }
 
         return [
             'ok' => true,
             'duplicated' => false,
             'message' => 'Interacción registrada correctamente.',
-            'npcsTalked' => $npcsTalked
+            'npcsTalked' => $npcsTalked,
+            'coinsGained' => self::NPC_REWARD_COINS,
+            'xpGained' => self::NPC_REWARD_XP
         ];
     }
 

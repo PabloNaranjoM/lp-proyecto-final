@@ -277,6 +277,8 @@ export interface InteractNpcResponse {
   duplicated: boolean;
   message: string;
   npcsTalked: string[];
+  coinsGained?: number;
+  xpGained?: number;
 }
 
 export interface CompleteZoneResponse {
@@ -339,6 +341,8 @@ export interface PlayerProfile {
   battlesWon: number;
   facultiesCompleted: number;
   totalFaculties: number;
+  equippedCount?: number;
+  maxEquipped?: number;
   levelData: LevelData;
   derivedStats: DerivedStats;
   faculties: FacultyProgress[];

@@ -283,11 +283,8 @@ export function App() {
           <ExplorationScreen
             alias={player.alias}
             zone={currentZone}
-            zones={zones}
             onOpenMap={handleOpenMap}
-            onOpenProfile={handleOpenProfile}
             onStartCombat={handleStartCombat}
-            onTravelZone={handleTravelToZone}
             onZonesUpdated={refreshCurrentPlayer}
             onToast={showToast}
           />

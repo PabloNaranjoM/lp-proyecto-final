@@ -16,7 +16,6 @@ interface CombatChallengePanelProps {
   busy: boolean;
   onSubmitAnswer: (index: number) => void;
   onUseInlineDebugger: () => void;
-  onCancel: () => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -27,7 +26,6 @@ export function CombatChallengePanel({
   busy,
   onSubmitAnswer,
   onUseInlineDebugger,
-  onCancel,
 }: CombatChallengePanelProps) {
   const isMcq = challenge.tipo === 'mcq';
   const eliminated = isMcq ? challenge.data.eliminatedIndices : [];
@@ -54,14 +52,6 @@ export function CombatChallengePanel({
               🔍 Debugger (15 MP): -2 opciones
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            ↩ Volver
-          </button>
         </div>
       </div>
 

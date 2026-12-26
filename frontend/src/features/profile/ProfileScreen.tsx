@@ -172,6 +172,10 @@ export function ProfileScreen({
   }
 
   const { profile, upgrades, ranking } = data;
+  const equippedCount =
+    profile.equippedCount ?? upgrades.filter((u) => u.equipped).length;
+  const maxEquipped = profile.maxEquipped ?? 2;
+  const slotsFull = equippedCount >= maxEquipped;
   const xpPercent =
     profile.nextLevelXp > 0
       ? Math.min(
@@ -268,7 +272,9 @@ export function ProfileScreen({
           <div className="rpg-box shop-card">
             <div className="shop-header">
               <h3>🛠️ MEJORAS Y HABILIDADES PASIVAS</h3>
-              <span className="shop-coins">Saldo: {profile.coins} 🪙</span>
+              <span className="shop-coins">
+                Ranuras: {equippedCount}/{maxEquipped} · Saldo: {profile.coins} 🪙
+              </span>
             </div>
             <div className="shop-list">
               {upgrades.map((item) => {
@@ -310,7 +316,12 @@ export function ProfileScreen({
                         className={`btn btn-sm ${
                           item.equipped ? 'btn-green' : 'btn-cyan'
                         }`}
-                        disabled={isBusy}
+                        disabled={isBusy || (!item.equipped && slotsFull)}
+                        title={
+                          !item.equipped && slotsFull
+                            ? `Desequipa una mejora activa primero (máx. ${maxEquipped})`
+                            : undefined
+                        }
                         onClick={() =>
                           void handleToggleUpgrade(item, !item.equipped)
                         }
@@ -319,7 +330,9 @@ export function ProfileScreen({
                           ? 'Actualizando...'
                           : item.equipped
                             ? '✓ Equipada (Desequipar)'
-                            : 'Equipar mejora'}
+                            : slotsFull
+                              ? `Ranuras llenas (${equippedCount}/${maxEquipped})`
+                              : 'Equipar mejora'}
                       </button>
                     )}
                   </div>

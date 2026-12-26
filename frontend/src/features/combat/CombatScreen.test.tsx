@@ -155,6 +155,12 @@ describe('CombatScreen (RF01 y RF02 — Pablo Naranjo)', () => {
       'Con Escudo Try-Except: 6 daño'
     );
     expect(screen.getByText(/Banco: 2 MCQ · 1 Bugs/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Sobrecarga \/ Crítico/i })
+    ).toHaveTextContent('25 MP');
+    expect(
+      screen.getByRole('button', { name: /Retirarse/i })
+    ).toBeInTheDocument();
   });
 
   it('RF01 + RF02: ejecuta Debugger inline en MCQ y valida respuesta correcta revelando correctAnswer', async () => {
@@ -244,6 +250,11 @@ describe('CombatScreen (RF01 y RF02 — Pablo Naranjo)', () => {
         screen.getByText(/¿Qué tipo devuelve type\(10 \/ 2\)\?/i)
       ).toBeInTheDocument();
     });
+
+    // Sin botón Volver para evitar reroll gratis de preguntas
+    expect(
+      screen.queryByRole('button', { name: /Volver/i })
+    ).not.toBeInTheDocument();
 
     // Activar Debugger inline -> descarta opciones A y D
     await user.click(

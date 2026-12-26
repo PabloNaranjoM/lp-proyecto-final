@@ -51,4 +51,23 @@ final class PlayerModelTest extends TestCase
         $this->assertSame(20, $lvl2['currentLevelXp']);
         $this->assertSame(140, $lvl2['nextLevelXp']);
     }
+
+    public function testLoginIsCaseInsensitiveAndDerivedStatsScaleWithLevel(): void
+    {
+        $model = new PlayerModel($this->pdo);
+        $created = $model->loginOrCreate('PolitoCase');
+        $relogin = $model->loginOrCreate('politocase');
+
+        $this->assertTrue($relogin['existed']);
+        $this->assertSame($created['player']['id'], $relogin['player']['id']);
+        $this->assertSame('PolitoCase', $relogin['player']['alias']);
+
+        $playerId = (int) $created['player']['id'];
+        $this->pdo->exec("UPDATE players SET xp = 120 WHERE id = {$playerId}");
+
+        $stats = $model->computeDerivedStats($playerId);
+        $this->assertSame(105, $stats['maxHp']);
+        $this->assertSame(21, $stats['baseDamage']);
+        $this->assertSame(41, $stats['critDamage']);
+    }
 }

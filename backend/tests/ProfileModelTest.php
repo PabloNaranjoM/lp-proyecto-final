@@ -131,4 +131,34 @@ final class ProfileModelTest extends TestCase
         $this->assertTrue($equipped['equipped']);
         $this->assertSame(115, $equipped['derivedStats']['maxHp']);
     }
+
+    public function testUpgradeEquippedSlotsLimitOfTwo(): void
+    {
+        $created = $this->playerModel->loginOrCreate('JosueSlots');
+        $playerId = (int) $created['player']['id'];
+        $this->db->exec("UPDATE players SET coins = 300 WHERE id = {$playerId}");
+
+        $first = $this->profileModel->buyUpgrade('JosueSlots', 'upg_hp');
+        $second = $this->profileModel->buyUpgrade('JosueSlots', 'upg_atk');
+        $third = $this->profileModel->buyUpgrade('JosueSlots', 'upg_mp');
+
+        $this->assertTrue($first['upgrade']['equipped']);
+        $this->assertTrue($second['upgrade']['equipped']);
+        $this->assertFalse($third['upgrade']['equipped']);
+
+        // Intentar equipar una tercera mejora sin liberar una ranura debe devolver 400
+        try {
+            $this->profileModel->toggleUpgrade('JosueSlots', 'upg_mp', true);
+            $this->fail('Debió rechazar equipar una tercera mejora simultánea.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(400, $e->getCode());
+        }
+
+        // Al desequipar una activa, sí permite equipar la tercera
+        $this->profileModel->toggleUpgrade('JosueSlots', 'upg_hp', false);
+        $equippedThird = $this->profileModel->toggleUpgrade('JosueSlots', 'upg_mp', true);
+        $this->assertTrue($equippedThird['ok']);
+        $this->assertTrue($equippedThird['equipped']);
+        $this->assertSame(60, $equippedThird['derivedStats']['maxMp']);
+    }
 }

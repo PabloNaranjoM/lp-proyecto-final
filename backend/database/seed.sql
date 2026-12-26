@@ -40,7 +40,7 @@ INSERT OR REPLACE INTO zones (
     '{"x":5,"y":6}',
     '[[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,2,2,2,2,0,0,0,1],[1,0,1,0,2,2,2,2,0,1,0,1],[1,0,0,0,0,2,2,0,0,0,0,1],[1,0,1,1,0,2,2,0,1,1,0,1],[1,0,0,0,0,2,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,3,3,1,1,1,1,1]]',
     '[{"id":"npc_fcnm_guide","type":"npc","name":"Ayudante Gauss","role":"Guía FCNM","sprite":"npc_fcnm","x":3,"y":5,"dialogues":["¡Hola colega! En FCNM recuerda siempre la diferencia entre \"=\" (asignar) y \"==\" (comparar).","Además, en Python 3 la división \"/\" siempre devuelve un float y todo bloque if/elif/else termina con dos puntos \":\" seguido de indentación.","¡Usa Sobrecarga (Caza de Bugs) si detectas un error de sintaxis para infligir daño crítico!"]},{"id":"boss_fcnm_entity","type":"boss","name":"Dr. Var-Null","role":"Jefe FCNM","sprite":"boss_fcnm","x":5,"y":2,"dialogues":["¡Alto ahí, estudiante! Soy el Dr. Var-Null. Nadie pasa de FCNM sin dominar variables y condicionales.","Demuestra que tus sentencias if no colapsan ante un TypeError. ¡Prepárate para el combate!"]}]',
-    '{"id":"boss_fcnm","name":"Dr. Var-Null","sprite":"boss_fcnm","maxHp":100,"attackName":"SyntaxError","baseDamage":16}'
+    '{"id":"boss_fcnm","name":"Dr. Var-Null","sprite":"boss_fcnm","maxHp":120,"attackName":"SyntaxError","baseDamage":16}'
 ),
 (
     'fimcp',
@@ -57,7 +57,7 @@ INSERT OR REPLACE INTO zones (
     '{"x":5,"y":6}',
     '[[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,2,2,2,2,2,2,0,0,1],[1,0,1,0,0,2,2,0,0,1,0,1],[1,0,1,0,0,2,2,0,0,1,0,1],[1,0,0,0,1,2,2,1,0,0,0,1],[1,0,0,0,0,2,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,3,3,1,1,1,1,1]]',
     '[{"id":"npc_fimcp_guide","type":"npc","name":"Ing. Torque","role":"Guía FIMCP","sprite":"npc_fimcp","x":8,"y":5,"dialogues":["¡Bienvenido al laboratorio FIMCP! Aquí todo gira en ciclos precisos.","Recuerda: range(a, b) excluye el valor b, \"break\" rompe el bucle inmediatamente, y en un \"while\" SIEMPRE debes actualizar tu variable de control.","Si Kronos-Loop te aplica \"Bucle Infinito\", usa la habilidad Debugger para limpiarlo y evitar daño por turno."]},{"id":"boss_fimcp_entity","type":"boss","name":"Kronos-Loop","role":"Jefe FIMCP","sprite":"boss_fimcp","x":6,"y":2,"dialogues":["BZZT... INICIANDO CICLO WHILE TRUE... Soy el Autómata Kronos-Loop.","Si tu lógica de iteración falla, quedarás atrapado por toda la eternidad. ¡Iniciando secuencia de combate!"]}]',
-    '{"id":"boss_fimcp","name":"Kronos-Loop","sprite":"boss_fimcp","maxHp":120,"attackName":"OverflowError","baseDamage":19}'
+    '{"id":"boss_fimcp","name":"Kronos-Loop","sprite":"boss_fimcp","maxHp":150,"attackName":"OverflowError","baseDamage":20}'
 ),
 (
     'fiec',
@@ -74,7 +74,7 @@ INSERT OR REPLACE INTO zones (
     '{"x":5,"y":6}',
     '[[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,2,2,0,2,2,0,2,2,0,1],[1,0,1,0,0,2,2,0,0,1,0,1],[1,0,0,0,1,2,2,1,0,0,0,1],[1,0,1,0,0,2,2,0,0,1,0,1],[1,0,0,0,0,2,2,0,0,0,0,1],[1,2,0,0,0,0,0,0,0,0,2,1],[1,1,1,1,1,3,3,1,1,1,1,1]]',
     '[{"id":"npc_fiec_guide","type":"npc","name":"Dev Ada","role":"Guía FIEC","sprite":"npc_fiec","x":3,"y":5,"dialogues":["¡Llegaste a FIEC! El jefe final Hydra-Bug Core domina listas, funciones y errores sutiles.","Tips clave: las listas usan índices desde 0 hasta len(L)-1 (y -1 para el último elemento). Además, una función sin \"return\" devuelve None.","Administra bien tu MP entre Escudo Try-Except y Sobrecarga. ¡Tú puedes graduarte hoy!"]},{"id":"boss_fiec_entity","type":"boss","name":"Hydra-Bug Core","role":"Jefe Final FIEC","sprite":"boss_fiec","x":6,"y":2,"dialogues":["01001000... Soy Hydra-Bug Core, el guardián definitivo de los servidores de FIEC.","Muéstrame si eres digno de aprobar Fundamentos de Programación. ¡Que comience la depuración final!"]}]',
-    '{"id":"boss_fiec","name":"Hydra-Bug Core","sprite":"boss_fiec","maxHp":140,"attackName":"RuntimeCrash","baseDamage":22}'
+    '{"id":"boss_fiec","name":"Hydra-Bug Core","sprite":"boss_fiec","maxHp":180,"attackName":"RuntimeCrash","baseDamage":24}'
 );
 
 -- =========================================================================
@@ -252,44 +252,44 @@ INSERT OR REPLACE INTO upgrades (id, name, description, cost, effect_json) VALUE
 -- 4. ESTUDIANTES DE REFERENCIA PARA EL RANKING INICIAL
 -- =========================================================================
 INSERT OR IGNORE INTO players (alias, xp, coins, current_zone_id, answered_count, correct_count, battles_won) VALUES
-('AnaPython_FIEC',   480, 200, 'fiec',  25, 23, 3),
-('CarlosLoop_FIMCP', 295, 120, 'fiec',  25, 21, 2),
-('MateoVars_FCNM',   145,  80, 'fimcp', 23, 18, 1),
-('SofiaDebug_ESPOL',  65,  40, 'fcnm',  10,  7, 0);
+('AnaPython_FIEC',   530, 185, 'fiec',  25, 23, 3),
+('CarlosLoop_FIMCP', 310, 140, 'fiec',  25, 21, 2),
+('MateoVars_FCNM',   140,  75, 'fimcp', 23, 18, 1),
+('SofiaDebug_ESPOL',  20,  60, 'fcnm',  10,  7, 0);
 
 -- Progreso de zonas para los estudiantes de referencia
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'lago',  1, 0, 0 FROM players WHERE alias = 'AnaPython_FIEC';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fcnm',  1, 1, 1 FROM players WHERE alias = 'AnaPython_FIEC';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fimcp', 1, 1, 1 FROM players WHERE alias = 'AnaPython_FIEC';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fiec',  1, 1, 1 FROM players WHERE alias = 'AnaPython_FIEC';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'lago',  1, 0, 0, '[]' FROM players WHERE alias = 'AnaPython_FIEC';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fcnm',  1, 1, 1, '["npc_fcnm_guide"]' FROM players WHERE alias = 'AnaPython_FIEC';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fimcp', 1, 1, 1, '["npc_fimcp_guide"]' FROM players WHERE alias = 'AnaPython_FIEC';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fiec',  1, 1, 1, '["npc_fiec_guide"]' FROM players WHERE alias = 'AnaPython_FIEC';
 
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'lago',  1, 0, 0 FROM players WHERE alias = 'CarlosLoop_FIMCP';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fcnm',  1, 1, 1 FROM players WHERE alias = 'CarlosLoop_FIMCP';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fimcp', 1, 1, 1 FROM players WHERE alias = 'CarlosLoop_FIMCP';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fiec',  1, 0, 0 FROM players WHERE alias = 'CarlosLoop_FIMCP';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'lago',  1, 0, 0, '["npc_lago_guide"]' FROM players WHERE alias = 'CarlosLoop_FIMCP';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fcnm',  1, 1, 1, '["npc_fcnm_guide"]' FROM players WHERE alias = 'CarlosLoop_FIMCP';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fimcp', 1, 1, 1, '["npc_fimcp_guide"]' FROM players WHERE alias = 'CarlosLoop_FIMCP';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fiec',  1, 0, 0, '[]' FROM players WHERE alias = 'CarlosLoop_FIMCP';
 
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'lago',  1, 0, 0 FROM players WHERE alias = 'MateoVars_FCNM';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fcnm',  1, 1, 1 FROM players WHERE alias = 'MateoVars_FCNM';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fimcp', 1, 0, 0 FROM players WHERE alias = 'MateoVars_FCNM';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fiec',  0, 0, 0 FROM players WHERE alias = 'MateoVars_FCNM';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'lago',  1, 0, 0, '["npc_lago_guide"]' FROM players WHERE alias = 'MateoVars_FCNM';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fcnm',  1, 1, 1, '["npc_fcnm_guide"]' FROM players WHERE alias = 'MateoVars_FCNM';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fimcp', 1, 0, 0, '[]' FROM players WHERE alias = 'MateoVars_FCNM';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fiec',  0, 0, 0, '[]' FROM players WHERE alias = 'MateoVars_FCNM';
 
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'lago',  1, 0, 0 FROM players WHERE alias = 'SofiaDebug_ESPOL';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fcnm',  1, 0, 0 FROM players WHERE alias = 'SofiaDebug_ESPOL';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fimcp', 0, 0, 0 FROM players WHERE alias = 'SofiaDebug_ESPOL';
-INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed)
-SELECT id, 'fiec',  0, 0, 0 FROM players WHERE alias = 'SofiaDebug_ESPOL';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'lago',  1, 0, 0, '["npc_lago_guide"]' FROM players WHERE alias = 'SofiaDebug_ESPOL';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fcnm',  1, 0, 0, '["npc_fcnm_guide"]' FROM players WHERE alias = 'SofiaDebug_ESPOL';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fimcp', 0, 0, 0, '[]' FROM players WHERE alias = 'SofiaDebug_ESPOL';
+INSERT OR IGNORE INTO player_zones (player_id, zone_id, unlocked, completed, reward_claimed, npcs_talked_json)
+SELECT id, 'fiec',  0, 0, 0, '[]' FROM players WHERE alias = 'SofiaDebug_ESPOL';

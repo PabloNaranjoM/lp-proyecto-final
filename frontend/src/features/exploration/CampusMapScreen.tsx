@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { soundEngine } from '../../audio/soundEngine';
 import type { ZoneData } from '../../types/game';
 import './CampusMapScreen.css';
 
@@ -345,7 +346,10 @@ export function CampusMapScreen({
                   }}
                   aria-pressed={isSelected}
                   disabled={traveling}
-                  onClick={() => setSelectedId(zone.id)}
+                  onClick={() => {
+                    soundEngine.play(zone.unlocked ? 'click' : 'bump');
+                    setSelectedId(zone.id);
+                  }}
                 >
                   {zone.completed ? '★ ' : !zone.unlocked ? '🔒 ' : ''}
                   {zone.shortName}
@@ -356,10 +360,10 @@ export function CampusMapScreen({
           </div>
 
           <div className="campus-legend">
-            <span>🔵 Disponible</span>
+            <span>Disponible</span>
             <span>🔒 Bloqueada</span>
             <span>★ Completada</span>
-            <span>📍 Ubicación actual</span>
+            <span>Estás aquí</span>
           </div>
         </div>
 
@@ -377,7 +381,10 @@ export function CampusMapScreen({
                 ].join(' ')}
                 aria-pressed={zone.id === selectedZone?.id}
                 disabled={traveling}
-                onClick={() => setSelectedId(zone.id)}
+                onClick={() => {
+                  soundEngine.play(zone.unlocked ? 'click' : 'bump');
+                  setSelectedId(zone.id);
+                }}
               >
                 <strong>{zone.shortName}</strong>
 

@@ -72,7 +72,7 @@ final class CombatModelTest extends TestCase
         $this->assertTrue($turn1['ok']);
         $this->assertTrue($turn1['correct']);
         $this->assertSame(20, $turn1['damageDealt']);
-        $this->assertSame(80, $turn1['battle']['boss']['hp']); // 100 - 20
+        $this->assertSame(100, $turn1['battle']['boss']['hp']); // 120 - 20
         $this->assertSame(16, $turn1['damageTaken']);          // Turno 1: SyntaxError 16 daño
         $this->assertSame(84, $turn1['battle']['player']['hp']);
         $this->assertSame(2, $turn1['battle']['turn']);
@@ -208,6 +208,55 @@ final class CombatModelTest extends TestCase
         $this->assertSame($ans5, $t5['correctAnswer']);
         $this->assertSame(0, $t5['streak']);
         $this->assertSame(0, $t5['battle']['player']['streak']);
+    }
+
+    public function testOverloadRequires25MpAndPreventsChallengeReroll(): void
+    {
+        $start = $this->combatModel->startBattle('PabloTest', 'fcnm');
+        $battleId = (int) $start['battle']['battleId'];
+
+        // Con 20 MP no debe permitir Sobrecarga (25 MP)
+        $this->pdo->exec("UPDATE battles SET player_mp = 20 WHERE id = {$battleId}");
+        $deniedOverload = $this->combatModel->drawChallengeForBattle($battleId, 'bughunt');
+        $this->assertFalse($deniedOverload['ok']);
+        $this->assertSame(400, $deniedOverload['status']);
+
+        // Al sortear un reto MCQ, no debe permitir sortear otro ni usar escudo/debugger_skill hasta responder
+        $draw = $this->combatModel->drawChallengeForBattle($battleId, 'mcq');
+        $this->assertTrue($draw['ok']);
+
+        $reroll = $this->combatModel->drawChallengeForBattle($battleId, 'mcq');
+        $this->assertFalse($reroll['ok']);
+        $this->assertSame(400, $reroll['status']);
+
+        $shieldWhilePending = $this->combatModel->executeTurn($battleId, 'shield');
+        $this->assertFalse($shieldWhilePending['ok']);
+        $this->assertSame(400, $shieldWhilePending['status']);
+
+        // Debugger inline solo puede aplicarse una vez por pregunta
+        $dbg1 = $this->combatModel->executeTurn($battleId, 'debugger_mcq');
+        $this->assertTrue($dbg1['ok']);
+        $this->pdo->exec("UPDATE battles SET player_mp = 30 WHERE id = {$battleId}");
+        $dbg2 = $this->combatModel->executeTurn($battleId, 'debugger_mcq');
+        $this->assertFalse($dbg2['ok']);
+        $this->assertSame(400, $dbg2['status']);
+    }
+
+    public function testShieldBlocksInfiniteLoopOnEvenTurn(): void
+    {
+        $start = $this->combatModel->startBattle('PabloTest', 'fcnm');
+        $battleId = (int) $start['battle']['battleId'];
+
+        // Turno 1: ataque normal -> avanza al turno 2 donde el jefe anuncia Bucle Infinito
+        $d1 = $this->combatModel->drawChallengeForBattle($battleId, 'mcq');
+        $ans1 = $this->getCorrectAnswer((string) $d1['challenge']['id']);
+        $t1 = $this->combatModel->executeTurn($battleId, 'answer_challenge', $ans1);
+        $this->assertSame('loop', $t1['battle']['intent']['type']);
+
+        // Turno 2: Escudo Try-Except debe mitigar el daño Y evitar que se aplique Bucle Infinito
+        $t2 = $this->combatModel->executeTurn($battleId, 'shield');
+        $this->assertTrue($t2['ok']);
+        $this->assertFalse($t2['battle']['player']['infiniteLoop']);
     }
 
     private function getCorrectAnswer(string $challengeId): int

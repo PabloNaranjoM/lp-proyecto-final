@@ -26,7 +26,7 @@ final class PlayerModel
      */
     public function findByAlias(string $alias): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM players WHERE alias = :alias LIMIT 1');
+        $stmt = $this->pdo->prepare('SELECT * FROM players WHERE LOWER(alias) = LOWER(:alias) LIMIT 1');
         $stmt->execute([':alias' => trim($alias)]);
         $row = $stmt->fetch();
 
@@ -146,6 +146,16 @@ final class PlayerModel
             'critDamage' => 40,
             'mpRegen' => 10,
         ];
+
+        $xpStmt = $this->pdo->prepare('SELECT xp FROM players WHERE id = :player_id LIMIT 1');
+        $xpStmt->execute([':player_id' => $playerId]);
+        $xpRow = $xpStmt->fetchColumn();
+        $level = $this->computeLevelData($xpRow !== false ? (int) $xpRow : 0)['level'];
+        $levelBonus = max(0, $level - 1);
+
+        $stats['maxHp'] += $levelBonus * 5;
+        $stats['baseDamage'] += $levelBonus;
+        $stats['critDamage'] += $levelBonus;
 
         $stmt = $this->pdo->prepare(
             'SELECT u.effect_json

@@ -340,4 +340,44 @@ describe('ProfileScreen (RF05 y RF06)', () => {
       );
     });
   });
+
+  it('muestra el contador de ranuras 2/2 y deshabilita equipar una tercera mejora', async () => {
+    const base = buildMockResponse();
+    const fullSlots = buildMockResponse({
+      profile: {
+        ...base.profile,
+        equippedCount: 2,
+        maxEquipped: 2,
+      },
+      upgrades: [
+        { ...base.upgrades[0], owned: true, equipped: true, affordable: false },
+        { ...base.upgrades[1], owned: true, equipped: true, affordable: false },
+        {
+          id: 'upg_mp',
+          name: 'Compilador Turbo',
+          description: '+10 MP Máximo y +3 MP extra al final de cada turno.',
+          cost: 70,
+          effect: { maxMp: 10, bonusMpRegen: 3 },
+          owned: true,
+          equipped: false,
+          affordable: false,
+        },
+      ],
+    });
+
+    vi.mocked(apiClient.getProfileAndRanking).mockResolvedValueOnce(fullSlots);
+
+    render(
+      <ProfileScreen
+        alias="JosueTest"
+        onBack={vi.fn()}
+        onPlayerDataChanged={vi.fn().mockResolvedValue(undefined)}
+        onToast={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText(/Ranuras: 2\/2/i)).toBeTruthy();
+    const fullBtn = screen.getByRole('button', { name: /Ranuras llenas \(2\/2\)/i });
+    expect(fullBtn).toBeDisabled();
+  });
 });

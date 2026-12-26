@@ -32,10 +32,10 @@ export function ControlsModal({ open, onClose }: ControlsModalProps) {
               <strong>Combate Táctico:</strong>
               <br />• <em>Ataque Básico (0 MP):</em> Opción múltiple (20 daño
               base + bonus por racha).
-              <br />• <em>Sobrecarga (15 MP):</em> Caza de Bugs — clic en la
+              <br />• <em>Sobrecarga (25 MP):</em> Caza de Bugs — clic en la
               línea con error (40 daño crítico).
               <br />• <em>Escudo Try-Except (15 MP):</em> Reduce 60% el próximo
-              golpe y cura +15 HP.
+              golpe, cura +15 HP y bloquea &quot;Bucle Infinito&quot;.
               <br />• <em>Debugger (15 MP):</em> Limpia &quot;Bucle
               Infinito&quot; o descarta 2 opciones incorrectas.
             </li>

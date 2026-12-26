@@ -11,11 +11,8 @@ import './ExplorationScreen.css';
 export interface ExplorationScreenProps {
   alias: string;
   zone: ZoneData | null;
-  zones: ZoneData[];
   onOpenMap: () => void;
-  onOpenProfile: () => void;
   onStartCombat: (zoneId: string) => void;
-  onTravelZone: (zoneId: string) => Promise<void>;
   onZonesUpdated: () => Promise<void>;
   onToast: (msg: string) => void;
 }
@@ -71,7 +68,6 @@ function ExplorationRoom({
   alias,
   zone,
   onOpenMap,
-  onOpenProfile,
   onStartCombat,
   onZonesUpdated,
   onToast,
@@ -100,6 +96,10 @@ function ExplorationRoom({
 
     const timer = window.setInterval(() => {
       index++;
+
+      if (index % 3 === 1) {
+        soundEngine.play('dialogue');
+      }
 
       setVisibleText((previous) =>
         previous.length >= index
@@ -161,6 +161,7 @@ function ExplorationRoom({
     // Código 3: portal hacia el mapa general.
     if (tile === 3) {
       leavingRef.current = true;
+      soundEngine.play('door');
       onOpenMap();
     }
   }
@@ -180,23 +181,24 @@ function ExplorationRoom({
       return;
     }
 
-    if (entity.type === 'boss' && zone.completed) {
-      onToast('Ya completaste esta facultad.');
-      return;
-    }
-
     busyRef.current = true;
     setInteracting(true);
 
     try {
       if (entity.type === 'npc') {
-        await apiClient.interactWithNpc(
+        const npcRes = await apiClient.interactWithNpc(
           alias,
           zone.id,
           entity.id
         );
 
         await onZonesUpdated();
+
+        if (!npcRes.duplicated && (npcRes.coinsGained ?? 0) > 0) {
+          onToast(
+            `+${npcRes.coinsGained} monedas y +${npcRes.xpGained ?? 0} XP por consultar a ${entity.name}.`
+          );
+        }
       }
 
       setDialogueIndex(0);
@@ -261,45 +263,50 @@ function ExplorationRoom({
   }
 }
 
-  // Controles por teclado.
+  // Controles por teclado (referencia estable para evitar re-registros cada tick).
+  const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  keyHandlerRef.current = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+
+    if (
+      target?.matches('input, textarea, select') ||
+      target?.isContentEditable
+    ) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    const nextDirection = movementKeys[key];
+
+    if (nextDirection) {
+      event.preventDefault();
+      move(nextDirection);
+      return;
+    }
+
+    if (key === 'escape' && dialogue) {
+      setDialogue(null);
+      return;
+    }
+
+    if (
+      (key === ' ' || key === 'enter') &&
+      !event.repeat &&
+      !target?.closest('button')
+    ) {
+      event.preventDefault();
+
+      if (dialogue) {
+        nextDialogue();
+      } else {
+        interactAhead();
+      }
+    }
+  };
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-
-      if (
-        target?.matches('input, textarea, select') ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-
-      const key = event.key.toLowerCase();
-      const nextDirection = movementKeys[key];
-
-      if (nextDirection) {
-        event.preventDefault();
-        move(nextDirection);
-        return;
-      }
-
-      if (key === 'escape' && dialogue) {
-        setDialogue(null);
-        return;
-      }
-
-      if (
-        (key === ' ' || key === 'enter') &&
-        !event.repeat &&
-        !target?.closest('button')
-      ) {
-        event.preventDefault();
-
-        if (dialogue) {
-          nextDialogue();
-        } else {
-          interactAhead();
-        }
-      }
+      keyHandlerRef.current(event);
     }
 
     window.addEventListener('keydown', handleKeyDown);
@@ -307,7 +314,7 @@ function ExplorationRoom({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  });
+  }, []);
 const nearbyEntity = zone.entities.find((entity) => {
   const distance =
     Math.abs(entity.x - position.x) +
@@ -321,7 +328,7 @@ const interactionLabel = interacting
   : nearbyEntity
     ? nearbyEntity.type === 'boss'
       ? zone.completed
-        ? 'Facultad completada'
+        ? `Practicar contra ${nearbyEntity.name}`
         : `Desafiar a ${nearbyEntity.name}`
       : `Hablar con ${nearbyEntity.name}`
     : 'Interactuar';
@@ -527,22 +534,6 @@ const interactionLabel = interacting
               {interactionLabel}
             </button>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-cyan btn-sm"
-            onClick={onOpenMap}
-          >
-            🗺 Mapa del campus
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onOpenProfile}
-          >
-            Perfil y mejoras
-          </button>
         </aside>
       </div>
 
@@ -561,7 +552,11 @@ const interactionLabel = interacting
 
             <div className="dialogue-content">
               <h3>{dialogue.name}</h3>
-              <small>{dialogue.role}</small>
+              <small>
+                {dialogue.type === 'boss' && zone.completed
+                  ? `${dialogue.role} · Modo práctica (sin recompensas duplicadas)`
+                  : dialogue.role}
+              </small>
 
               <p className="dialogue-text">
                 {visibleText}
@@ -592,7 +587,9 @@ const interactionLabel = interacting
                   {dialogueIndex < dialogue.dialogues.length - 1
                     ? 'Siguiente ▶'
                     : dialogue.type === 'boss'
-                      ? 'Iniciar combate'
+                      ? zone.completed
+                        ? 'Practicar combate'
+                        : 'Iniciar combate'
                       : 'Finalizar'}
                 </button>
               </div>

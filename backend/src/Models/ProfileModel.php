@@ -14,6 +14,8 @@ use Throwable;
  */
 final class ProfileModel
 {
+    public const MAX_EQUIPPED_UPGRADES = 2;
+
     private PDO $db;
     private PlayerModel $playerModel;
 
@@ -90,8 +92,13 @@ final class ProfileModel
         $stmtUpgrades->execute([':player_id' => $playerId]);
 
         $upgrades = [];
+        $equippedCount = 0;
         foreach ($stmtUpgrades->fetchAll(PDO::FETCH_ASSOC) as $u) {
             $owned = ((int) $u['owned']) === 1;
+            $equipped = $owned ? (((int) $u['player_equipped']) === 1) : false;
+            if ($equipped) {
+                $equippedCount++;
+            }
             $cost = (int) $u['cost'];
             $effect = json_decode((string) $u['effect_json'], true);
 
@@ -102,7 +109,7 @@ final class ProfileModel
                 'cost' => $cost,
                 'effect' => is_array($effect) ? $effect : [],
                 'owned' => $owned,
-                'equipped' => $owned ? (((int) $u['player_equipped']) === 1) : false,
+                'equipped' => $equipped,
                 'affordable' => !$owned && ($coins >= $cost),
             ];
         }
@@ -126,6 +133,8 @@ final class ProfileModel
                 'battlesWon' => (int) $player['battles_won'],
                 'facultiesCompleted' => $completedCount,
                 'totalFaculties' => count($faculties),
+                'equippedCount' => $equippedCount,
+                'maxEquipped' => self::MAX_EQUIPPED_UPGRADES,
                 'levelData' => $levelData,
                 'derivedStats' => $derivedStats,
                 'faculties' => $faculties,
@@ -303,6 +312,13 @@ final class ProfileModel
             );
         }
 
+        $stmtEquippedCount = $this->db->prepare('
+            SELECT COUNT(*) FROM player_upgrades
+            WHERE player_id = :player_id AND equipped = 1
+        ');
+        $stmtEquippedCount->execute([':player_id' => $playerId]);
+        $autoEquip = ((int) $stmtEquippedCount->fetchColumn()) < self::MAX_EQUIPPED_UPGRADES;
+
         $this->db->beginTransaction();
         try {
             $updCoins = $this->db->prepare('
@@ -321,11 +337,12 @@ final class ProfileModel
 
             $insUpgrade = $this->db->prepare('
                 INSERT INTO player_upgrades (player_id, upgrade_id, equipped)
-                VALUES (:player_id, :upgrade_id, 1)
+                VALUES (:player_id, :upgrade_id, :equipped)
             ');
             $insUpgrade->execute([
                 ':player_id' => $playerId,
                 ':upgrade_id' => $upgradeId,
+                ':equipped' => $autoEquip ? 1 : 0,
             ]);
 
             $this->db->commit();
@@ -338,13 +355,19 @@ final class ProfileModel
 
         return [
             'ok' => true,
-            'message' => sprintf('Mejora "%s" adquirida y equipada.', (string) $upgrade['name']),
+            'message' => $autoEquip
+                ? sprintf('Mejora "%s" adquirida y equipada.', (string) $upgrade['name'])
+                : sprintf(
+                    'Mejora "%s" adquirida y guardada (máximo %d mejoras activas).',
+                    (string) $upgrade['name'],
+                    self::MAX_EQUIPPED_UPGRADES
+                ),
             'upgrade' => [
                 'id' => (string) $upgrade['id'],
                 'name' => (string) $upgrade['name'],
                 'cost' => $cost,
                 'owned' => true,
-                'equipped' => true,
+                'equipped' => $autoEquip,
             ],
             'coins' => $currentCoins - $cost,
             'derivedStats' => $this->playerModel->computeDerivedStats($playerId),
@@ -381,6 +404,28 @@ final class ProfileModel
 
         if (!$ownedUpgrade) {
             throw new RuntimeException('No posees esta mejora para equiparla o desequiparla.', 404);
+        }
+
+        if ($equipped) {
+            $stmtOtherEquipped = $this->db->prepare('
+                SELECT COUNT(*) FROM player_upgrades
+                WHERE player_id = :player_id
+                  AND equipped = 1
+                  AND upgrade_id != :upgrade_id
+            ');
+            $stmtOtherEquipped->execute([
+                ':player_id' => $playerId,
+                ':upgrade_id' => $upgradeId,
+            ]);
+            if ((int) $stmtOtherEquipped->fetchColumn() >= self::MAX_EQUIPPED_UPGRADES) {
+                throw new RuntimeException(
+                    sprintf(
+                        'Solo puedes equipar hasta %d mejoras pasivas a la vez. Desequipa una primero.',
+                        self::MAX_EQUIPPED_UPGRADES
+                    ),
+                    400
+                );
+            }
         }
 
         $upd = $this->db->prepare('

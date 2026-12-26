@@ -51,6 +51,7 @@ interface BankSummary {
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 const SKILL_MP_COST = 15;
+const OVERLOAD_MP_COST = 25;
 
 function nextHitStreakBonus(currentStreak: number): number {
   const nextStreak = currentStreak + 1;
@@ -123,6 +124,7 @@ export function CombatScreen({
   });
 
   const popupCounterRef = useRef(1);
+  const animKeyRef = useRef(1);
   const timersRef = useRef<number[]>([]);
   const mountedRef = useRef(true);
 
@@ -160,10 +162,24 @@ export function CombatScreen({
                 : ev.anim === 'lunge-left'
                   ? 'anim-lunge-left'
                   : 'anim-hurt';
+            if (ev.anim === 'lunge-right' || ev.anim === 'lunge-left') {
+              soundEngine.play('attack');
+            }
+            const animKey = animKeyRef.current++;
             if (ev.target === 'player') {
-              setPlayerAnim((prev) => ({ cls, key: prev.key + 1 }));
+              setPlayerAnim({ cls, key: animKey });
+              schedule(() => {
+                setPlayerAnim((prev) =>
+                  prev.key === animKey ? { ...prev, cls: '' } : prev
+                );
+              }, 420);
             } else {
-              setBossAnim((prev) => ({ cls, key: prev.key + 1 }));
+              setBossAnim({ cls, key: animKey });
+              schedule(() => {
+                setBossAnim((prev) =>
+                  prev.key === animKey ? { ...prev, cls: '' } : prev
+                );
+              }, 420);
             }
           }
 
@@ -516,6 +532,7 @@ export function CombatScreen({
   }
 
   const hasMp15 = battle.player.mp >= SKILL_MP_COST;
+  const hasMp25 = battle.player.mp >= OVERLOAD_MP_COST;
   const upcomingBonus = nextHitStreakBonus(battle.player.streak);
   const debuggerDisabled =
     busy ||
@@ -547,6 +564,17 @@ export function CombatScreen({
               <span className="turn-indicator" data-testid="combat-turn-label">
                 TURNO {battle.turn}
               </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={busy || battle.status !== 'ongoing'}
+                onClick={() => {
+                  soundEngine.play('click');
+                  onReturnToZone(zoneId);
+                }}
+              >
+                ↩ Retirarse
+              </button>
             </div>
           </div>
 
@@ -573,12 +601,12 @@ export function CombatScreen({
               <button
                 type="button"
                 className="skill-btn skill-crit"
-                disabled={busy || !hasMp15}
+                disabled={busy || !hasMp25}
                 onClick={() => void handleRequestChallenge('bughunt')}
               >
                 <div className="skill-top">
                   <span>🔥 Sobrecarga / Crítico</span>
-                  <span className="skill-cost">15 MP</span>
+                  <span className="skill-cost">25 MP</span>
                 </div>
                 <div className="skill-desc">
                   Caza de Bugs en Python (clic en la línea errónea). Acierto:{' '}
@@ -600,8 +628,8 @@ export function CombatScreen({
                 </div>
                 <div className="skill-desc">
                   Reduce 60% el próximo golpe ({battle.intent.damage} →{' '}
-                  {battle.intent.shieldedDamage} daño), cura +15 HP y conserva
-                  tu racha.
+                  {battle.intent.shieldedDamage} daño), cura +15 HP, bloquea
+                  Bucle Infinito y conserva tu racha.
                 </div>
               </button>
 
@@ -635,11 +663,6 @@ export function CombatScreen({
               busy={busy}
               onSubmitAnswer={(idx) => void handleSubmitAnswer(idx)}
               onUseInlineDebugger={() => void handleUseInlineDebugger()}
-              onCancel={() => {
-                soundEngine.play('click');
-                setActiveChallenge(null);
-                setSubPanel('skills');
-              }}
             />
           )}
 

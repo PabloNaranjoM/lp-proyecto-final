@@ -52,12 +52,9 @@ final class ProfileController
      */
     public function claimOrEquip(Request $request, Response $response): Response
     {
-        $body = $request->getParsedBody();
-        if (!is_array($body)) {
-            $body = json_decode((string) $request->getBody(), true);
-        }
+        $body = JsonResponder::parseBody($request);
 
-        if (!is_array($body)) {
+        if ($body === []) {
             return JsonResponder::send($response, [
                 'ok' => false,
                 'error' => 'Cuerpo JSON inválido o vacío.',

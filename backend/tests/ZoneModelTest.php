@@ -102,6 +102,8 @@ final class ZoneModelTest extends TestCase
 
         $this->assertTrue($first['ok']);
         $this->assertFalse($first['duplicated']);
+        $this->assertSame(20, $first['coinsGained']);
+        $this->assertSame(10, $first['xpGained']);
 
         $second = $this->zoneModel->interactNpc(
             'HivorUnitTest',
@@ -111,6 +113,12 @@ final class ZoneModelTest extends TestCase
 
         $this->assertTrue($second['ok']);
         $this->assertTrue($second['duplicated']);
+        $this->assertSame(0, $second['coinsGained']);
+        $this->assertSame(0, $second['xpGained']);
+
+        $player = $this->playerModel->findByAlias('HivorUnitTest');
+        $this->assertSame(40, (int) $player['coins']);
+        $this->assertSame(10, (int) $player['xp']);
 
         $detail = $this->zoneModel->getZoneDetail(
             'HivorUnitTest', 'fcnm'

@@ -8,6 +8,7 @@ namespace App\Models;
 final class CombatEngine
 {
     public const SKILL_MP_COST = 15;
+    public const OVERLOAD_MP_COST = 25;
     private const SHIELD_HEAL_AMOUNT = 15;
     private const SHIELD_DAMAGE_FACTOR = 0.4; // Reduce 60% el próximo ataque
     private const HEAVY_ATTACK_MULTIPLIER = 1.5;
@@ -112,14 +113,14 @@ final class CombatEngine
     public function applyAnswerTurn(array &$battle, array $boss, array $challenge, int $submittedAnswer): array
     {
         $isBugHunt = $challenge['type'] === 'bughunt';
-        if ($isBugHunt && (int) $battle['player_mp'] < self::SKILL_MP_COST) {
-            return ['ok' => false, 'status' => 400, 'error' => 'MP insuficiente para ejecutar Sobrecarga (15 MP).'];
+        if ($isBugHunt && (int) $battle['player_mp'] < self::OVERLOAD_MP_COST) {
+            return ['ok' => false, 'status' => 400, 'error' => 'MP insuficiente para ejecutar Sobrecarga (25 MP).'];
         }
 
         $events = [];
         $battle['pending_challenge_id'] = null;
         if ($isBugHunt) {
-            $battle['player_mp'] = max(0, (int) $battle['player_mp'] - self::SKILL_MP_COST);
+            $battle['player_mp'] = max(0, (int) $battle['player_mp'] - self::OVERLOAD_MP_COST);
         }
 
         $correctAnswer = (int) $challenge['correct_answer'];
@@ -284,9 +285,14 @@ final class CombatEngine
         $log = "{$boss['name']} ejecutó {$boss['attackName']} (-{$rawDmg} HP" . ($shielded ? ', reducido 60%' : '') . ').';
 
         if (($intent['type'] ?? 'attack') === 'loop' && (int) $battle['player_hp'] > 0) {
-            $battle['infinite_loop'] = 1;
-            $events[] = ['target' => 'player', 'kind' => 'info', 'text' => 'BUCLE INFINITO'];
-            $log = "{$boss['name']} aplicó \"Bucle Infinito\" (-{$rawDmg} HP y -5 HP al inicio de cada turno).";
+            if ($shielded) {
+                $events[] = ['target' => 'player', 'kind' => 'info', 'text' => '¡BUCLE BLOQUEADO!'];
+                $log = "{$boss['name']} intentó aplicar \"Bucle Infinito\" (-{$rawDmg} HP, reducido 60%), ¡pero Escudo Try-Except capturó la excepción!";
+            } else {
+                $battle['infinite_loop'] = 1;
+                $events[] = ['target' => 'player', 'kind' => 'info', 'text' => 'BUCLE INFINITO'];
+                $log = "{$boss['name']} aplicó \"Bucle Infinito\" (-{$rawDmg} HP y -5 HP al inicio de cada turno).";
+            }
         }
 
         return ['damageTaken' => $rawDmg, 'log' => $log];

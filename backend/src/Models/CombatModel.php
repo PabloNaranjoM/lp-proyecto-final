@@ -42,6 +42,13 @@ final class CombatModel
             return ['ok' => false, 'status' => 403, 'error' => 'Zona bloqueada. Debes superar la facultad anterior primero.'];
         }
 
+        $closeStale = $this->pdo->prepare(
+            "UPDATE battles
+             SET status = 'defeat', updated_at = CURRENT_TIMESTAMP
+             WHERE player_id = :player_id AND status = 'ongoing'"
+        );
+        $closeStale->execute([':player_id' => (int) $player['id']]);
+
         $stats = $this->playerModel->computeDerivedStats((int) $player['id']);
         $intent = $this->engine->computeNextBossIntent($boss, 1, false);
 
@@ -147,8 +154,12 @@ final class CombatModel
         }
         ['battle' => $battle, 'zone' => $zone, 'boss' => $boss] = $context;
 
-        if ($tipo === 'bughunt' && (int) $battle['player_mp'] < CombatEngine::SKILL_MP_COST) {
-            return ['ok' => false, 'status' => 400, 'error' => 'MP insuficiente (necesitas 15 MP para Sobrecarga / Caza de Bugs).'];
+        if ($battle['pending_challenge_id'] !== null) {
+            return ['ok' => false, 'status' => 400, 'error' => 'Ya tienes un reto pendiente en este turno. Respóndelo antes de solicitar otro.'];
+        }
+
+        if ($tipo === 'bughunt' && (int) $battle['player_mp'] < CombatEngine::OVERLOAD_MP_COST) {
+            return ['ok' => false, 'status' => 400, 'error' => 'MP insuficiente (necesitas 25 MP para Sobrecarga / Caza de Bugs).'];
         }
 
         $stmt = $this->pdo->prepare(
@@ -254,6 +265,21 @@ final class CombatModel
             return ['ok' => false, 'status' => 400, 'error' => 'Solo aplica cuando hay una pregunta MCQ pendiente.'];
         }
 
+        $usedStmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM combat_attempts
+             WHERE battle_id = :bid
+               AND action = 'debugger_mcq'
+               AND id > COALESCE((
+                   SELECT MAX(id) FROM combat_attempts
+                   WHERE battle_id = :bid2
+                     AND action IN ('answer_mcq', 'answer_bughunt', 'shield')
+               ), 0)"
+        );
+        $usedStmt->execute([':bid' => (int) $battle['id'], ':bid2' => (int) $battle['id']]);
+        if ((int) $usedStmt->fetchColumn() > 0) {
+            return ['ok' => false, 'status' => 400, 'error' => 'El Debugger ya fue utilizado en esta pregunta.'];
+        }
+
         $options = json_decode((string) $challenge['payload_json'], true);
         $eliminatedIndices = $this->engine->pickWrongIndices(
             (int) $challenge['correct_answer'],
@@ -276,6 +302,10 @@ final class CombatModel
 
     private function runDebuggerSkill(array $battle, array $zone, array $boss): array
     {
+        if ($battle['pending_challenge_id'] !== null) {
+            return ['ok' => false, 'status' => 400, 'error' => 'Debes responder el reto pendiente antes de usar otra habilidad.'];
+        }
+
         $res = $this->engine->applyDebuggerSkill($battle);
         if (!$res['ok']) {
             return $res;
@@ -298,6 +328,10 @@ final class CombatModel
 
     private function runShield(array $battle, array $zone, array $boss): array
     {
+        if ($battle['pending_challenge_id'] !== null) {
+            return ['ok' => false, 'status' => 400, 'error' => 'Debes responder el reto pendiente antes de usar otra habilidad.'];
+        }
+
         $res = $this->engine->applyShieldTurn($battle, $boss);
         if (!$res['ok']) {
             return $res;
